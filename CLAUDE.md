@@ -2,6 +2,10 @@
 
 Kotlin Multiplatform Ethereum wallet for Android, Desktop, and iOS.
 
+## Production Status
+
+The app is not in production. Do not keep old code or old data formats for compatibility. Existing code is not a reason for a design choice.
+
 ## Agent Board
 
 - Never reference an Agent Board task by ID alone.
