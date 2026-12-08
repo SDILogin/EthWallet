@@ -8,18 +8,20 @@ import java.io.File
 import java.nio.file.Files
 
 private const val STATUS_OK = 0
-private const val WRAPPING_OVERHEAD_BYTES = 93
-private const val WRAPPING_KEY_CAPACITY = 1024
+private const val WRAPPING_OVERHEAD_BYTES = 1181
+private const val WRAPPING_KEY_CAPACITY = 8192
 private const val LIBRARY_FILE_NAME = "libethwallet_secure_enclave.dylib"
 private const val LIBRARY_RESOURCE_PATH = "/native/macos/aarch64/$LIBRARY_FILE_NAME"
 
 /**
- * [MasterKekProtection] backed by a Secure Enclave P-256 key (CryptoKit, through the bundled Swift library).
+ * [MasterKekProtection] backed by a Secure Enclave P-256 key and a Secure Enclave ML-KEM-768 key (CryptoKit, through
+ * the bundled Swift library). Requires macOS 26.
  *
- * The wrapping key handle is the Secure Enclave `dataRepresentation`: only this Mac's Secure Enclave can use it, so
- * a wrapped payload copied to another Mac cannot be unwrapped. The key needs no user presence: any process of this
- * user on this Mac can unwrap. Wrapping is ECDH with an ephemeral key, HKDF-SHA256 and AES-256-GCM; the wrapped form
- * is 93 bytes longer than the payload.
+ * The wrapping key handle contains the Secure Enclave `dataRepresentation` of both keys. Only this Mac's Secure
+ * Enclave can use them, so a wrapped payload copied to another Mac cannot be unwrapped. The keys need no user
+ * presence: any process of this user on this Mac can unwrap. Wrapping is hybrid: HKDF-SHA256 combines the secrets of
+ * ECDH with an ephemeral P-256 key and of ML-KEM-768 into an AES-256-GCM key. An attacker must break both P-256 and
+ * ML-KEM-768. The wrapped form is 1181 bytes longer than the payload.
  */
 class MasterKekProtectionSecureEnclave : MasterKekProtection {
     private val library by lazy(::loadSecureEnclaveLibrary)

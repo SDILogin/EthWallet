@@ -29,6 +29,7 @@ ethwallet-kotlin/rust/target/
 local.properties
 .env
 .claude/worktrees/
+CLAUDE.local.md
 
 # Android Studio
 *.iml

@@ -1,6 +1,7 @@
 # EthWallet
 
-EthWallet is an Ethereum wallet for Android and Apple Silicon macOS, built with Kotlin Multiplatform and Compose.
+EthWallet is an Ethereum wallet for Android and Apple Silicon macOS 26 or later, built with Kotlin Multiplatform and
+Compose.
 
 ## Project Structure
 
@@ -15,6 +16,7 @@ The project is organized into the following modules:
 - **JDK 11** or higher.
 - **Android Studio** (latest stable release recommended).
 - **Kotlin**.
+- **Xcode 26** or later for Desktop builds. The Secure Enclave library needs the macOS 26 SDK.
 
 ## getting Started
 

@@ -11,8 +11,20 @@ private let statusOutputTooSmall: Int32 = 3
 
 private let symmetricKeyLength = 32
 private let ephemeralPublicKeyLength = 65
-private let kdfSharedInfo = Data("EthWallet master KEK v2".utf8)
+private let kemCiphertextLength = 1088
+private let handleLengthPrefixLength = 2
+private let kdfSharedInfo = Data("EthWallet master KEK v3".utf8)
 
+private enum WrappingKeyError: Error {
+    case malformedHandle
+}
+
+private struct WrappingKeys {
+    let keyAgreement: SecureEnclave.P256.KeyAgreement.PrivateKey
+    let kem: SecureEnclave.MLKEM768.PrivateKey
+}
+
+/// Writes `keyAgreementHandleLength (2, big-endian) || keyAgreementHandle || kemHandle` to `output`.
 @_cdecl("ethwalletSecureEnclaveCreateKey")
 public func ethwalletSecureEnclaveCreateKey(
     _ output: UnsafeMutablePointer<UInt8>,
@@ -33,8 +45,13 @@ public func ethwalletSecureEnclaveCreateKey(
             return failure(error!.takeRetainedValue())
         }
         do {
-            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: accessControl)
-            let keyData = key.dataRepresentation
+            let keyAgreementHandle = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: accessControl)
+                .dataRepresentation
+            let kemHandle = try SecureEnclave.MLKEM768.PrivateKey(accessControl: accessControl).dataRepresentation
+            let keyAgreementHandleLength = UInt16(keyAgreementHandle.count)
+            let keyData = Data([UInt8(keyAgreementHandleLength >> 8), UInt8(keyAgreementHandleLength & 0xFF)])
+                + keyAgreementHandle
+                + kemHandle
             guard keyData.count <= Int(outputCapacity) else { return statusOutputTooSmall }
             keyData.copyBytes(to: output, count: keyData.count)
             outputLength.pointee = Int32(keyData.count)
@@ -45,7 +62,8 @@ public func ethwalletSecureEnclaveCreateKey(
     }
 }
 
-/// Writes `ephemeralPublicKey (65) || nonce (12) || ciphertext (payloadLength) || tag (16)` to `output`.
+/// Writes `ephemeralPublicKey (65) || kemCiphertext (1088) || nonce (12) || ciphertext (payloadLength) || tag (16)`
+/// to `output`.
 @_cdecl("ethwalletSecureEnclaveWrap")
 public func ethwalletSecureEnclaveWrap(
     _ key: UnsafePointer<UInt8>,
@@ -56,19 +74,19 @@ public func ethwalletSecureEnclaveWrap(
 ) -> Int32 {
     autoreleasepool { () -> Int32 in
         do {
-            let privateKey = try SecureEnclave.P256.KeyAgreement.PrivateKey(
-                dataRepresentation: Data(bytes: key, count: Int(keyLength))
-            )
-            let recipientPublicKey = privateKey.publicKey
+            let keys = try loadWrappingKeys(Data(bytes: key, count: Int(keyLength)))
             let ephemeralKey = P256.KeyAgreement.PrivateKey()
-            let sharedSecret = try ephemeralKey.sharedSecretFromKeyAgreement(with: recipientPublicKey)
+            let keyAgreementSecret = try ephemeralKey.sharedSecretFromKeyAgreement(with: keys.keyAgreement.publicKey)
+            let encapsulation = try keys.kem.publicKey.encapsulate()
             let symmetricKey = deriveSymmetricKey(
-                sharedSecret: sharedSecret,
+                keys: keys,
                 ephemeralPublicKey: ephemeralKey.publicKey,
-                recipientPublicKey: recipientPublicKey
+                keyAgreementSecret: keyAgreementSecret,
+                kemSecret: encapsulation.sharedSecret,
+                kemCiphertext: encapsulation.encapsulated
             )
             let sealedBox = try AES.GCM.seal(Data(bytes: payload, count: Int(payloadLength)), using: symmetricKey)
-            let wrapped = ephemeralKey.publicKey.x963Representation + sealedBox.combined!
+            let wrapped = ephemeralKey.publicKey.x963Representation + encapsulation.encapsulated + sealedBox.combined!
             wrapped.copyBytes(to: output, count: wrapped.count)
             return statusOk
         } catch {
@@ -77,7 +95,7 @@ public func ethwalletSecureEnclaveWrap(
     }
 }
 
-/// Reverses `ethwalletSecureEnclaveWrap`; writes `wrappedLength - 93` bytes to `output`.
+/// Reverses `ethwalletSecureEnclaveWrap`; writes `wrappedLength - 1181` bytes to `output`.
 @_cdecl("ethwalletSecureEnclaveUnwrap")
 public func ethwalletSecureEnclaveUnwrap(
     _ key: UnsafePointer<UInt8>,
@@ -88,20 +106,23 @@ public func ethwalletSecureEnclaveUnwrap(
 ) -> Int32 {
     autoreleasepool { () -> Int32 in
         do {
-            let privateKey = try SecureEnclave.P256.KeyAgreement.PrivateKey(
-                dataRepresentation: Data(bytes: key, count: Int(keyLength))
-            )
+            let keys = try loadWrappingKeys(Data(bytes: key, count: Int(keyLength)))
             let wrappedData = Data(bytes: wrapped, count: Int(wrappedLength))
+            let kemCiphertextEnd = ephemeralPublicKeyLength + kemCiphertextLength
             let ephemeralPublicKey = try P256.KeyAgreement.PublicKey(
-                x963Representation: wrappedData.prefix(ephemeralPublicKeyLength)
+                x963Representation: wrappedData.subdata(in: 0..<ephemeralPublicKeyLength)
             )
-            let sharedSecret = try privateKey.sharedSecretFromKeyAgreement(with: ephemeralPublicKey)
+            let kemCiphertext = wrappedData.subdata(in: ephemeralPublicKeyLength..<kemCiphertextEnd)
+            let keyAgreementSecret = try keys.keyAgreement.sharedSecretFromKeyAgreement(with: ephemeralPublicKey)
+            let kemSecret = try keys.kem.decapsulate(kemCiphertext)
             let symmetricKey = deriveSymmetricKey(
-                sharedSecret: sharedSecret,
+                keys: keys,
                 ephemeralPublicKey: ephemeralPublicKey,
-                recipientPublicKey: privateKey.publicKey
+                keyAgreementSecret: keyAgreementSecret,
+                kemSecret: kemSecret,
+                kemCiphertext: kemCiphertext
             )
-            let sealedBox = try AES.GCM.SealedBox(combined: wrappedData.dropFirst(ephemeralPublicKeyLength))
+            let sealedBox = try AES.GCM.SealedBox(combined: wrappedData.subdata(in: kemCiphertextEnd..<wrappedData.count))
             let payload = try AES.GCM.open(sealedBox, using: symmetricKey)
             payload.copyBytes(to: output, count: payload.count)
             return statusOk
@@ -111,15 +132,35 @@ public func ethwalletSecureEnclaveUnwrap(
     }
 }
 
+private func loadWrappingKeys(_ handle: Data) throws -> WrappingKeys {
+    guard handle.count > handleLengthPrefixLength else { throw WrappingKeyError.malformedHandle }
+    let kemHandleStart = handleLengthPrefixLength + (Int(handle[0]) << 8 | Int(handle[1]))
+    guard kemHandleStart < handle.count else { throw WrappingKeyError.malformedHandle }
+    return WrappingKeys(
+        keyAgreement: try SecureEnclave.P256.KeyAgreement.PrivateKey(
+            dataRepresentation: handle.subdata(in: handleLengthPrefixLength..<kemHandleStart)
+        ),
+        kem: try SecureEnclave.MLKEM768.PrivateKey(dataRepresentation: handle.subdata(in: kemHandleStart..<handle.count))
+    )
+}
+
+/// The key depends on both shared secrets, so an attacker must break both P-256 and ML-KEM-768.
 private func deriveSymmetricKey(
-    sharedSecret: SharedSecret,
+    keys: WrappingKeys,
     ephemeralPublicKey: P256.KeyAgreement.PublicKey,
-    recipientPublicKey: P256.KeyAgreement.PublicKey
+    keyAgreementSecret: SharedSecret,
+    kemSecret: SymmetricKey,
+    kemCiphertext: Data
 ) -> SymmetricKey {
-    sharedSecret.hkdfDerivedSymmetricKey(
-        using: SHA256.self,
-        salt: ephemeralPublicKey.x963Representation + recipientPublicKey.x963Representation,
-        sharedInfo: kdfSharedInfo,
+    let inputKeyMaterial = kemSecret.withUnsafeBytes { Data($0) } + keyAgreementSecret.withUnsafeBytes { Data($0) }
+    let salt = ephemeralPublicKey.x963Representation
+        + keys.keyAgreement.publicKey.x963Representation
+        + kemCiphertext
+        + keys.kem.publicKey.rawRepresentation
+    return HKDF<SHA256>.deriveKey(
+        inputKeyMaterial: SymmetricKey(data: inputKeyMaterial),
+        salt: salt,
+        info: kdfSharedInfo,
         outputByteCount: symmetricKeyLength
     )
 }

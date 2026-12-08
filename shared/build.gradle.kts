@@ -44,7 +44,7 @@ val buildSecureEnclaveMacosArm64 = tasks.register<Exec>("buildSecureEnclaveMacos
         "-module-name",
         "EthWalletSecureEnclave",
         "-target",
-        "arm64-apple-macos11",
+        "arm64-apple-macos26",
         secureEnclaveSource.asFile.absolutePath,
         "-o",
         library.get().asFile.absolutePath,

@@ -6,12 +6,13 @@ Kotlin Multiplatform Ethereum wallet for Android, Desktop, and iOS.
 
 The app is not in production. Do not keep old code or old data formats for compatibility. Existing code is not a reason for a design choice.
 
-## Agent Board
+## External References
 
-- Never reference an Agent Board task by ID alone.
-- Always include the exact task title after the ID, using the format `#20 Implement transfer submission orchestration`.
-- Read the task through the Agent Board MCP before referencing it; do not guess, shorten, or paraphrase its title.
-- Always use the Agent Board MCP for every board operation, including reading, creating, claiming, noting, updating, releasing, and completing tasks. Never use a browser, screen capture or recording, UI automation, direct HTTP, or the board database.
+- Never commit a reference to a tool or to knowledge that only the project owner has. Other readers cannot follow
+  such a reference. Examples: the names and task IDs of private task trackers, private chats, files outside the
+  repository.
+- This rule applies to code, specs, documentation and commit messages.
+- References to public systems are allowed, for example an issue in a public GitHub repository.
 
 ## Task Specs
 
