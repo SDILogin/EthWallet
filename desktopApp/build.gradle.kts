@@ -69,6 +69,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg)
             packageName = "EthWallet"
             packageVersion = "1.0.0"
+            macOS {
+                minimumSystemVersion = "26.0"
+            }
         }
     }
 }
