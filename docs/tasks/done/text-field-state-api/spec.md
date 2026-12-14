@@ -24,6 +24,17 @@ Found in the version catalog update (docs/tasks/done/update-library-versions/spe
 - Keep the existing `PasswordField` behavior: max width, error state, keyboard options, IME actions,
   `NoPersonalizedLearningInput` and `isSensitiveData` semantics.
 
+## Decisions
+
+- `EthSecureTextField` takes a `TextFieldState`, like the Material field.
+- `PasswordField` keeps a `String` value. The view state stays an immutable `StateFlow`.
+- `PasswordField` reads the value only when it enters the composition. After that, it sends user changes to the
+  ViewModel. No ViewModel writes the password from outside the field.
+- `PasswordField` uses `remember`, not `rememberTextFieldState`. The password must not go into the saved instance
+  state. The ViewModel keeps the password across configuration changes.
+- A hidden password uses `TextObfuscationMode.Hidden`. It masks all characters, like `PasswordVisualTransformation`.
+- `REVIEW.md` lists the new Material import and the new design system field.
+
 ## Out of scope
 
 - Moving the other text fields to `TextFieldState`.

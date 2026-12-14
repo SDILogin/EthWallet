@@ -7,11 +7,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 
 /**
- * The only text field of the app. The label is a plain string so Material can animate its size
- * when the label floats to the border.
+ * The text field of the app for text that is not secret. The label is a plain string so Material
+ * can animate its size when the label floats to the border.
  */
 @Composable
 fun EthTextField(
@@ -26,7 +25,6 @@ fun EthTextField(
     placeholder: (@Composable () -> Unit)? = null,
     supportingText: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
@@ -40,7 +38,6 @@ fun EthTextField(
         trailingIcon = trailingIcon,
         supportingText = supportingText,
         isError = isError,
-        visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
@@ -49,7 +46,8 @@ fun EthTextField(
 }
 
 /**
- * The only text field of the app for callers that control the selection and the composition.
+ * The text field of the app for text that is not secret, for callers that control the selection
+ * and the composition.
  */
 @Composable
 fun EthTextField(
@@ -64,7 +62,6 @@ fun EthTextField(
     placeholder: (@Composable () -> Unit)? = null,
     supportingText: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
@@ -78,7 +75,6 @@ fun EthTextField(
         trailingIcon = trailingIcon,
         supportingText = supportingText,
         isError = isError,
-        visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
