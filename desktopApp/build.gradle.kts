@@ -40,7 +40,9 @@ kotlin {
         }
         getByName("desktopMain") {
             dependencies {
-                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.runtime)
+                implementation(libs.compose.foundation)
+                implementation(libs.compose.ui)
                 implementation(project(":shared"))
 
                 // Swing-backed Dispatchers.Main for the desktop JVM
