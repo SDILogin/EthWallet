@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBar
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -235,7 +237,6 @@ private fun TokenListItem(
                 )
             }
         },
-        headlineContent = { EthText(text = name) },
         supportingContent = { EthText(text = symbol) },
         trailingContent = {
             Switch(
@@ -243,7 +244,10 @@ private fun TokenListItem(
                 onCheckedChange = null,
             )
         },
-    )
+        shapes = ListItemDefaults.shapes(shape = RectangleShape),
+    ) {
+        EthText(text = name)
+    }
 }
 
 @FormFactorPreviews
