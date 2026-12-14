@@ -83,7 +83,11 @@ kotlin {
     }
     android {
         namespace = "me.sdi.ethwallet.shared"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 1
+            }
+        }
         minSdk = 24
 
         compilerOptions {
@@ -116,6 +120,7 @@ kotlin {
                 implementation(libs.compose.resources)
                 implementation(libs.jetbrains.ui.tooling.preview)
                 implementation(libs.haze)
+                implementation(libs.haze.blur)
                 implementation(libs.compottie)
 
                 // Ktor
