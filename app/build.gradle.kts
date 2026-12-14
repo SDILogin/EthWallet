@@ -34,7 +34,11 @@ extensions.configure<RoomExtension> {
 
 extensions.configure<ApplicationExtension>("android") {
     namespace = "me.sdi.ethwallet"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "me.sdi.ethwallet"

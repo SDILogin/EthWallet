@@ -32,9 +32,10 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import me.sdi.ethwallet.ui.components.FormFactorPreviews
@@ -79,11 +80,13 @@ fun EthButtonsLayout(
     val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val hazeState = rememberHazeState()
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val hazeStyle = HazeStyle(
-        backgroundColor = surfaceColor,
-        tint = HazeTint(surfaceColor.copy(alpha = TINT_ALPHA)),
-        blurRadius = BLUR_RADIUS_DP.dp,
-    )
+    val hazeStyle = remember(surfaceColor) {
+        HazeBlurStyle {
+            backgroundColor(surfaceColor)
+            colorEffects(listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = TINT_ALPHA))))
+            blurRadius(BLUR_RADIUS_DP.dp)
+        }
+    }
 
     // High probably this is an over-engineering from coding agent.
     // Alternative solution is a Box with onSizeChange modifier or similar.
@@ -98,7 +101,7 @@ fun EthButtonsLayout(
                     .layoutId(BUTTONS_LAYOUT_ID)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .hazeEffect(state = hazeState, style = hazeStyle)
+                    .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
                     .navigationBarsPadding()
                     .wrapContentWidth()
                     .widthIn(max = BUTTONS_AREA_MAX_WIDTH_DP.dp)
