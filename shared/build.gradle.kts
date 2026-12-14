@@ -200,7 +200,6 @@ kotlin {
 
             dependencies {
                 implementation(libs.androidx.sqlite.bundled)
-                implementation(compose.desktop.currentOs)
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.okhttp)
                 implementation(libs.jna)
