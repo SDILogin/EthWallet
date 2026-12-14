@@ -48,11 +48,12 @@ internal fun PasswordField(
 ) {
     var isVisible by rememberSaveable { mutableStateOf(false) }
     val state = remember { TextFieldState(initialText = value) }
-    val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(state) {
+        var sentText = value
         snapshotFlow { state.text.toString() }.collect { text ->
-            if (text != currentValue) {
+            if (text != sentText) {
+                sentText = text
                 currentOnValueChange(text)
             }
         }
