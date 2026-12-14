@@ -48,7 +48,6 @@ extensions.configure<ApplicationExtension>("android") {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        multiDexEnabled = true
         ndk {
             abiFilters += setOf("arm64-v8a", "x86_64")
         }
